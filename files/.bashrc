@@ -22,6 +22,19 @@ git() {
   fi
 }
 
+docker() {
+  if [[ "$1" == "down" ]]; then
+    local containers=$(command docker ps -q)
+    if [ -n "$containers" ]; then
+      command docker stop $containers
+    else
+      echo "No running containers."
+    fi
+  else
+    command docker "$@"
+  fi
+}
+
 new_line() {
     printf "\n> "
 }
