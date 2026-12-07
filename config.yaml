@@ -148,3 +148,10 @@ modules:
   - name: symlink
     source: .bashrc
     target: ~/.bashrc
+
+  - when:
+      tag: laptop
+    do:
+      - name: symlink
+        source: esek_init.sh
+        target: ~/.local/bin/esek
