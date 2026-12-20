@@ -12,19 +12,34 @@
     z-index: 999;
     box-shadow: 0 10px 25px rgba(0,0,0,0.3);
 
-    /* Hidden State (No 'visibility' so Alt+D still works) */
+    /* --- THE INDICATOR / SPLIT TRANSITION --- */
+    /* When closing: Translate slides up for 0.2s. 
+       Scale waits 0.2s (the delay) and then vanishes in 0 seconds. */
+    transition: 
+        translate 2s ease-out, 
+        opacity 0.2s ease-out 1s, 
+        scale 10s linear 2s;
+
+    /* Hidden State */
     opacity: 0;
-    transform: translateY(-20px);
-    pointer-events: none;
-    
-    transition: 0.2s ease-out;
+    translate: 0 -20px; /* Moves up */
+    scale: 0;           /* Crushes mouse hit-box */
 }
 
-/* 2. Show on Focus */
+/* 2. Show on Focus (Triggers instantly on Alt+D / Ctrl+L) */
 .toolbar-addressbar:focus-within {
     opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
+
+    /* --- THE REVERSE INDICATOR --- */
+    /* When opening: both animations have 0s delay. 
+       Scale becomes 1 instantly (0s duration), while Translate glides down over 0.2s. */
+    transition: 
+        translate 0.2s ease-out, 
+        opacity 0.2s ease-out, 
+        scale 0s linear 0s;
+    
+    translate: 0 0;  /* Slides down into place */
+    scale: 1;        /* Restores full scale instantly */
 }
 
 /* 3. Ensure webpage is at the top */
