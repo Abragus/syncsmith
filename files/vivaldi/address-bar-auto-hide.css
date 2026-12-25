@@ -16,9 +16,9 @@
     /* When closing: Translate slides up for 0.2s. 
        Scale waits 0.2s (the delay) and then vanishes in 0 seconds. */
     transition: 
-        translate 2s ease-out, 
-        opacity 0.2s ease-out 1s, 
-        scale 10s linear 2s;
+        translate 0.2s ease-out, 
+        opacity 0.2s ease-out, 
+        scale 0.2s linear 0.2s;
 
     /* Hidden State */
     opacity: 0;
