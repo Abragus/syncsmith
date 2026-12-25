@@ -155,3 +155,15 @@ modules:
       - name: symlink
         source: esek_init.sh
         target: ~/.local/bin/esek
+
+  - when:
+      not:
+        desktop_environment: unknown
+    do:
+      - name: systemd_script
+        script: naetwaarket_drive.sh
+        timer:
+          OnBootSec: 1min
+          # OnCalendar: "*-*-* 03:00:00"
+        service_options:
+          Restart: on-failure
