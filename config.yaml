@@ -107,8 +107,8 @@ modules:
         desktop_environment: unknown
     do:
       - name: symlink
-        source: kanata/config.kbd
-        target: ~/.config/kanata/
+        source: kanata/key_remaps.kbd
+        target: ~/.config/kanata/config.kbd
 
       - name: systemd_service
         unit_name: kanata
