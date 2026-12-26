@@ -4,7 +4,7 @@ set -euo pipefail
 MOUNT_POINT="/home/gustav/drive"
 CAD_LOCAL="/home/gustav/Documents/CAD"
 SERVER_DEVICE_ID="BBGE3YT-A32RV7F-55ZB6FY-3FV3AM7-TQXAFEN-P7QAQ75-VGCZHPN-LEJTIQZ"
-FOLDER_ID="cad"
+FOLDER_ID="CAD"
 PIDS=()
 
 cleanup() {
@@ -25,10 +25,11 @@ cleanup() {
 
 trap cleanup SIGINT SIGTERM EXIT
 
-# 1. Start and configure Syncthing if available
+# 1. Start and configure Syncthing (Auto-Accept, no .stignore or symlinks)
 if command -v syncthing >/dev/null 2>&1; then
   echo "Starting Syncthing..."
   mkdir -p "$CAD_LOCAL"
+
   syncthing serve --no-browser &
   ST_PID=$!
   PIDS+=("$ST_PID")
@@ -44,7 +45,7 @@ if command -v syncthing >/dev/null 2>&1; then
   # Declaratively ensure server device and CAD folder exist
   if [[ "$SERVER_DEVICE_ID" != "XXXXXXX-"* ]]; then
     syncthing cli config devices add --device-id "$SERVER_DEVICE_ID" --name "drive-server" 2>/dev/null || true
-    syncthing cli config folders add --id "$FOLDER_ID" --label "CAD" --path "$CAD_LOCAL" 2>/dev/null || true
+    syncthing cli config folders add --id "$FOLDER_ID" --label "$FOLDER_ID" --path "$CAD_LOCAL" 2>/dev/null || true
     syncthing cli config folders "$FOLDER_ID" devices add --device-id "$SERVER_DEVICE_ID" 2>/dev/null || true
   else
     echo "SERVER_DEVICE_ID not set; skipping Syncthing auto-configuration."
@@ -53,7 +54,7 @@ else
   echo "syncthing not found, skipping."
 fi
 
-# 2. Start Rclone mount if available
+# 2. Start Rclone mount
 if command -v rclone >/dev/null 2>&1; then
   echo "Starting Rclone mount at $MOUNT_POINT..."
   mkdir -p "$MOUNT_POINT"
@@ -68,8 +69,7 @@ if command -v rclone >/dev/null 2>&1; then
   rclone mount mycloud:/ "$MOUNT_POINT" \
     --vfs-cache-mode full \
     --vfs-cache-max-size 10G \
-    --dir-cache-time 5m \
-    --exclude "/CAD/**" &
+    --dir-cache-time 5m &
   PIDS+=($!)
 else
   echo "rclone not found, skipping."

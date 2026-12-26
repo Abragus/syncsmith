@@ -110,9 +110,18 @@ modules:
         source: kanata/config.kbd
         target: ~/.config/kanata/
 
-      - name: symlink
-        source: kanata/kanata.service
-        target: ~/.config/systemd/user/kanata.service
+      - name: systemd_service
+        unit_name: kanata
+        exec_start: "/usr/local/bin/kanata --cfg /home/gustav/.config/kanata/config.kbd"
+        service_options:
+          Type: simple
+          Environment: "DISPLAY=:0"
+          Restart: always
+        unit_options:
+          After:
+            - local-fs.target
+            - systemd-udev-settle.service
+          Wants: systemd-udev-settle.service
       - name: copy
         source: kanata/99-kanata.rules
         target: /etc/udev/rules.d/
@@ -123,27 +132,14 @@ modules:
       - when:
           tag: laptop
         do:
-          - name: symlink
-            source: smooth_brightness/smooth_brightness.sh
-            target: ~/.local/bin/
-          - name: symlink
-            source: smooth_brightness/smooth_brightness.service
-            target: ~/.config/systemd/user/smooth_brightness.service
+          - name: systemd_service
+            script: smooth_brightness/smooth_brightness.sh
+            service_options:
+              Restart: on-failure
+              RestartSec: 2
+            unit_options:
+              After: graphical-session.target
           
-      - name: systemctl_exec
-        command: "daemon-reload --user"
-      - name: systemctl_exec
-        command: "enable --user --now kanata.service"
-      - name: systemctl_exec
-        command: "start --user kanata.service"
-      
-      - when:
-          tag: laptop
-        do:
-          - name: systemctl_exec
-            command: "enable --user --now smooth_brightness.service"
-          - name: systemctl_exec
-            command: "start --user smooth_brightness.service"
           
   - name: symlink
     source: .bashrc
@@ -160,7 +156,7 @@ modules:
       not:
         desktop_environment: unknown
     do:
-      - name: systemd_script
+      - name: systemd_service
         script: naetwaarket_drive.sh
         timer:
           OnBootSec: 1min
