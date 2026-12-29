@@ -7,12 +7,9 @@ from modules.__syncsmith_module import SyncsmithModule
 
 def _is_synced_file(src: str, dst: str) -> bool:
     """Check if dst is a symlink to src or a file with same contents."""
-    if not os.path.exists(dst):
-        return False
-    
     if os.path.islink(dst):
         return os.readlink(dst) == src
-    elif os.path.isfile(dst):
+    if os.path.isfile(dst):
         return filecmp.cmp(src, dst)
     return False
 
@@ -115,11 +112,11 @@ def apply_entries(config: dict, apply_one: Callable[[str, str], None], is_synced
         if dst_entry.endswith("/"):
             dst_entry = str(os.path.join(dst_entry, os.path.basename(src_entry)))
 
-        if os.path.exists(dst_entry) and not is_synced_file(src_entry, dst_entry):
+        if os.path.lexists(dst_entry) and not is_synced_file(src_entry, dst_entry):
             backup_path = dst_entry + ".bak"
             if dry_run:
                 print(f"[DRY RUN] Would back up existing {dst_entry} to {backup_path}")
-            elif os.path.exists(backup_path):
+            elif os.path.lexists(backup_path):
                 if os.path.islink(dst_entry) or os.path.isfile(dst_entry):
                     os.unlink(dst_entry)
                 elif os.path.isdir(dst_entry):
@@ -131,7 +128,7 @@ def apply_entries(config: dict, apply_one: Callable[[str, str], None], is_synced
                 print(f"Backing up existing file {dst_entry} to {backup_path}")
                 os.rename(dst_entry, backup_path)
 
-        if not os.path.exists(dst_entry):
+        if not os.path.lexists(dst_entry):
             apply_one(src_entry, dst_entry, dry_run=dry_run)
             changes_made = True
 
@@ -165,9 +162,9 @@ def rollback_entries(entries: Iterable[Tuple[str, str]], remove_one: Callable[[s
             print(f"[DRY RUN] Would remove {dst_entry} and restore backup if present")
             continue
 
-        if os.path.exists(dst_entry):
+        if os.path.lexists(dst_entry):
             remove_one(src_entry, dst_entry)
 
         backup_path = dst_entry + ".bak"
-        if os.path.exists(backup_path):
+        if os.path.lexists(backup_path):
             os.rename(backup_path, dst_entry)
