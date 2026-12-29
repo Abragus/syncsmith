@@ -16,7 +16,7 @@ root@10.0.1.21@proxmox_tving
 root@10.0.1.20@caddy_tving
 root@10.0.1.43@ha_home_assistant_tving
 root@10.0.1.43@wireguard_tving
-root@10.0.1.6@nextcloud_tving
+pi@10.0.1.6@nc_nextcloud_tving
 root@10.0.1.17@jellyfin_tving
 root@10.0.1.10@technitium_tving
 
