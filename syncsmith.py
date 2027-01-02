@@ -13,6 +13,12 @@ def load_yaml(path):
     if not path.exists(): return {}
     with open(path) as f: return yaml.safe_load(f) or {}
 
+def _chown_compiled_files(real_user):
+    command = ["chown", "-R", f"{real_user}:{real_user}", str(COMPILED_FILES_DIR)]
+    if os.geteuid() != 0:
+        command.insert(0, "sudo")
+    subprocess.run(command, check=True)
+
 def run_modules(config, env, args):
     dry_run = args.dry_run
     modules = config.get("modules", {})
@@ -100,7 +106,7 @@ def run_modules(config, env, args):
 
         initiated_modules.append(module_conf['name'])
     
-    os.system(f"sudo chown -R {REAL_USER}:{REAL_USER} {COMPILED_FILES_DIR}")
+    _chown_compiled_files(REAL_USER)
 
 def ensure_local_env(env_file, args):
     reset = args.reset_env
