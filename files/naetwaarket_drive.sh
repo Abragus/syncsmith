@@ -2,9 +2,17 @@
 set -euo pipefail
 
 MOUNT_POINT="/home/gustav/drive"
-CAD_LOCAL="/home/gustav/Documents/CAD"
+SYNC_ROOT="/home/gustav/.local/share/syncthing-drive"
 SERVER_DEVICE_ID="BBGE3YT-A32RV7F-55ZB6FY-3FV3AM7-TQXAFEN-P7QAQ75-VGCZHPN-LEJTIQZ"
-FOLDER_ID="CAD"
+FOLDER_ID="drive_gustav"
+
+# Format: "remote_relative_path:local_symlink_path"
+# Add or remove entries here to change what gets cloned locally—no server changes needed.
+SYNC_FOLDERS=(
+  "CAD:/home/gustav/Documents/CAD"
+  # "Documents/Notes:/home/gustav/Documents/Notes"
+)
+
 PIDS=()
 
 cleanup() {
@@ -25,10 +33,31 @@ cleanup() {
 
 trap cleanup SIGINT SIGTERM EXIT
 
-# 1. Start and configure Syncthing (Auto-Accept, no .stignore or symlinks)
+# 1. Start and configure Syncthing (single shared root + hidden .stignore + symlinks)
 if command -v syncthing >/dev/null 2>&1; then
   echo "Starting Syncthing..."
-  mkdir -p "$CAD_LOCAL"
+  mkdir -p "$SYNC_ROOT"
+
+  # Generate .stignore inside the hidden sync root (keeps ~/Documents clean)
+  {
+    echo "// Auto-managed by sync script — do not edit manually"
+    for entry in "${SYNC_FOLDERS[@]}"; do
+      remote_path="${entry%%:*}"
+      echo "!/${remote_path}"
+    done
+    echo "*"
+  } > "$SYNC_ROOT/.stignore"
+
+  # Ensure local directories and symlinks exist
+  for entry in "${SYNC_FOLDERS[@]}"; do
+    remote_path="${entry%%:*}"
+    local_link="${entry#*:}"
+    mkdir -p "$SYNC_ROOT/$remote_path"
+    mkdir -p "$(dirname "$local_link")"
+    if [[ ! -e "$local_link" || -L "$local_link" ]]; then
+      ln -sfn "$SYNC_ROOT/$remote_path" "$local_link"
+    fi
+  done
 
   syncthing serve --no-browser &
   ST_PID=$!
@@ -42,10 +71,10 @@ if command -v syncthing >/dev/null 2>&1; then
     sleep 0.5
   done
 
-  # Declaratively ensure server device and CAD folder exist
+  # Declaratively ensure server device and shared root folder exist
   if [[ "$SERVER_DEVICE_ID" != "XXXXXXX-"* ]]; then
     syncthing cli config devices add --device-id "$SERVER_DEVICE_ID" --name "drive-server" 2>/dev/null || true
-    syncthing cli config folders add --id "$FOLDER_ID" --label "$FOLDER_ID" --path "$CAD_LOCAL" 2>/dev/null || true
+    syncthing cli config folders add --id "$FOLDER_ID" --label "Drive Root" --path "$SYNC_ROOT" 2>/dev/null || true
     syncthing cli config folders "$FOLDER_ID" devices add --device-id "$SERVER_DEVICE_ID" 2>/dev/null || true
   else
     echo "SERVER_DEVICE_ID not set; skipping Syncthing auto-configuration."
@@ -54,7 +83,7 @@ else
   echo "syncthing not found, skipping."
 fi
 
-# 2. Start Rclone mount
+# 2. Start Rclone mount for the entire drive
 if command -v rclone >/dev/null 2>&1; then
   echo "Starting Rclone mount at $MOUNT_POINT..."
   mkdir -p "$MOUNT_POINT"
